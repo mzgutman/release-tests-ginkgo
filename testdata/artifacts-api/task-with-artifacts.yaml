@@ -1,0 +1,19 @@
+# A Task that declares an artifacts output. While the enable-artifacts feature
+# gate is off, the API server rejects objects with artifacts declarations at
+# admission (mirrors upstream negative e2e TestArtifactFlagDisabled).
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: artifacts-declaring-task
+spec:
+  artifacts:
+    outputs:
+      - name: data
+        type: content
+  steps:
+    - name: write
+      image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+      script: |
+        #!/bin/sh
+        set -e
+        printf 'hello' > $(outputs.data.path)/message.txt

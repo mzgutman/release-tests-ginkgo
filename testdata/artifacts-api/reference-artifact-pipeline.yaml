@@ -1,0 +1,32 @@
+# A pipeline whose task records a reference artifact output. Reference
+# artifacts carry only a digest/uri pointer and need no artifact storage, so
+# this pipeline succeeds as soon as the enable-artifacts feature gate is on
+# (mirrors upstream e2e TestArtifactReferenceOutput, as a PipelineRun).
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-reference-pipeline
+spec:
+  tasks:
+    - name: produce-reference
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: report
+              type: reference
+              subject: true
+        steps:
+          - name: write
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              echo -n "registry.example.com/myapp@sha256:1111111111111111111111111111111111111111111111111111111111111111" > $(outputs.report.uri)
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-reference-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-reference-pipeline
