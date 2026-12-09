@@ -1,0 +1,38 @@
+# A pipeline whose consume task binds an input from a content output. While
+# content storage is disabled (enabled=false, inline-threshold=0, no
+# oci-repository) creating this pipeline is rejected at admission with
+# "content storage is disabled".
+# (Mirrors upstream negative e2e TestArtifactStorageDisabledBinding.)
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-binding-reject-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: data
+              type: content
+        steps:
+          - name: write
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              printf 'hello' > $(outputs.data.path)/message.txt
+    - name: consume
+      taskSpec:
+        artifacts:
+          inputs:
+            - name: data
+        steps:
+          - name: read
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              cat $(inputs.data.path)/message.txt
+      artifacts:
+        inputs:
+          - name: data
+            from: tasks.produce.outputs.data

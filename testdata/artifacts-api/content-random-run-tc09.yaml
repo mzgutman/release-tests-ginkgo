@@ -1,0 +1,11 @@
+# Run of the random-content pipeline for the missing-repository test: with
+# storage enabled but no oci-repository configured, the small artifact is
+# still recorded inline while the large one fails the run with
+# "exceeds inline threshold ... and no storage backend is configured".
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-random-run-tc09
+spec:
+  pipelineRef:
+    name: artifacts-random-pipeline

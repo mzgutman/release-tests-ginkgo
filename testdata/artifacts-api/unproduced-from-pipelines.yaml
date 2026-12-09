@@ -1,0 +1,145 @@
+# Unproduced-from: binding scenarios (SRVKP-16006, fixed by vdemeester/tektoncd-pipeline#446).
+#
+# A producer task declares a reference artifact output but succeeds without
+# emitting it; a consumer task binds that output with from:. Reference
+# artifacts need no storage, so these pipelines run with only the
+# enable-artifacts gate on.
+#
+# Three variants:
+#   - fail: the consumer is not run; the PipelineRun fails runtime validation
+#   - continue: the consumer opts in with onError: continue and is skipped
+#   - finally: a final task binding the missing artifact is skipped
+# (mirrors upstream e2e TestUnproducedArtifactFailsConsumer /
+# TestUnproducedArtifactSkipsOnErrorContinue / TestUnproducedArtifactSkipsFinallyTask)
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-unproduced-fail-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: reference
+        steps:
+          - name: push
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              # the declared reference output is intentionally not produced
+              exit 0
+    - name: consume
+      taskSpec:
+        artifacts:
+          inputs:
+            - name: image
+              type: reference
+        steps:
+          - name: use
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              exit 0
+      artifacts:
+        inputs:
+          - name: image
+            from: tasks.produce.outputs.image
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-unproduced-fail-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-unproduced-fail-pipeline
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-unproduced-continue-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: reference
+        steps:
+          - name: push
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              exit 0
+    - name: consume
+      onError: continue
+      taskSpec:
+        artifacts:
+          inputs:
+            - name: image
+              type: reference
+        steps:
+          - name: use
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              exit 0
+      artifacts:
+        inputs:
+          - name: image
+            from: tasks.produce.outputs.image
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-unproduced-continue-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-unproduced-continue-pipeline
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-unproduced-finally-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: reference
+        steps:
+          - name: push
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              exit 0
+  finally:
+    - name: verify
+      taskSpec:
+        artifacts:
+          inputs:
+            - name: image
+              type: reference
+        steps:
+          - name: use
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              exit 0
+      artifacts:
+        inputs:
+          - name: image
+            from: tasks.produce.outputs.image
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-unproduced-finally-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-unproduced-finally-pipeline

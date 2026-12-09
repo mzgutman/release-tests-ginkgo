@@ -91,8 +91,28 @@ func (oc *OC) Delete(pathDir, namespace string) {
 func (oc *OC) CreateNewProject(ns string) {
 	// oc.runWithLog("new-project", ns)
 	// Run with log was too chatty hence following the below approach
-	oc.run("new-project", ns)
-	log.Printf("Created project %q\n", ns)
+	result := oc.runIgnoreErrors("new-project", ns)
+	if result.ExitCode == 0 {
+		log.Printf("Created project %q\n", ns)
+		return
+	}
+	// Plain-Kubernetes clusters (e.g. kind) have no projectrequests API:
+	// fall back to a namespace and grant the default service account enough
+	// privileges for TaskRuns to create pods. On OpenShift these come from
+	// the operator's project injection.
+	if strings.Contains(result.Combined(), "projectrequests.project.openshift.io") {
+		log.Printf("oc new-project failed (no OpenShift projects API), falling back to a plain namespace: %s", result.Combined())
+		oc.run("create", "ns", ns)
+		_ = oc.runIgnoreErrors("create", "rolebinding", "default-edit", "-n", ns,
+			"--clusterrole=edit", "--serviceaccount="+ns+":default")
+		_ = oc.runIgnoreErrors("create", "sa", "pipeline", "-n", ns)
+		_ = oc.runIgnoreErrors("create", "rolebinding", "pipeline-edit", "-n", ns,
+			"--clusterrole=edit", "--serviceaccount="+ns+":pipeline")
+		log.Printf("Created namespace %q (plain Kubernetes fallback)\n", ns)
+		return
+	}
+	log.Printf("output: %s\n", result.Combined())
+	Fail(fmt.Sprintf("oc new-project %s failed", ns))
 }
 
 // CreateNewProjectIgnoreErrors creates a new OpenShift project, ignoring errors (e.g., if it already exists)

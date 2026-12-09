@@ -1,0 +1,27 @@
+# A pipeline producing two content artifacts: one tiny, one large and
+# INCOMPRESSIBLE. The inline threshold applies to the base64-encoded size of
+# the gzip-compressed artifact envelope, so only random data is guaranteed to
+# exceed it — do not replace /dev/urandom with compressible data (8 KiB of
+# repeated characters compress below a 512-byte threshold and would inline).
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-random-pipeline
+spec:
+  tasks:
+    - name: produce-random
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: small-data
+              type: content
+            - name: big-random
+              type: content
+        steps:
+          - name: write
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              printf 'tiny-payload' > $(outputs.small-data.path)/note.txt
+              head -c 8192 /dev/urandom > $(outputs.big-random.path)/blob.bin

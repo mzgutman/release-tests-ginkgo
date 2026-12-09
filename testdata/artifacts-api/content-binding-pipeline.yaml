@@ -1,0 +1,48 @@
+# A pipeline that produces a content artifact in one task and consumes it in
+# another via an artifacts input binding. With storage configured the run is
+# the end-to-end proof of the storage path: the producer uploads the artifact
+# to the OCI backend and the consumer fetches it back by digest.
+# (Mirrors upstream e2e TestArtifactContentDeclarations, as a PipelineRun.)
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-binding-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: data
+              type: content
+        steps:
+          - name: write
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              printf 'hello from a content artifact' > $(outputs.data.path)/message.txt
+    - name: consume
+      taskSpec:
+        artifacts:
+          inputs:
+            - name: data
+        steps:
+          - name: read
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              cat $(inputs.data.path)/message.txt
+      artifacts:
+        inputs:
+          - name: data
+            from: tasks.produce.outputs.data
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-binding-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-binding-pipeline

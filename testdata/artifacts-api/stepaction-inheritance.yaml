@@ -1,0 +1,54 @@
+# StepAction artifact type inheritance (SRVKP-16004, fixed by
+# vdemeester/tektoncd-pipeline#447).
+#
+# A Task surfaces a StepAction's reference output via value: without
+# repeating type: reference (the TEP-0192 form, where the type is inherited
+# from the StepAction). The surfaced artifact must be recorded on the
+# TaskRun status with the URI the step wrote, the digest parsed from it and
+# the task-level subject policy.
+#
+# Pre-fix, the inherited type was not persisted, the entrypoint defaulted
+# the empty type to "content" and the reference artifact was silently
+# dropped from the status while the run still succeeded.
+# (mirrors upstream e2e TestStepActionArtifactOutputs)
+---
+apiVersion: tekton.dev/v1beta1
+kind: StepAction
+metadata:
+  name: artifacts-push-image-stepaction
+spec:
+  artifacts:
+    outputs:
+      - name: image
+        type: reference
+  image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+  script: |
+    #!/bin/sh
+    echo -n "registry.example.com/myapp@sha256:2222222222222222222222222222222222222222222222222222222222222222" > $(step.artifacts.outputs.image.uri)
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-stepaction-pipeline
+spec:
+  tasks:
+    - name: push
+      taskSpec:
+        artifacts:
+          outputs:
+            # no type: inherited from the StepAction (reference) — the fix
+            - name: image
+              subject: true
+              value: $(steps.push.artifacts.image)
+        steps:
+          - name: push
+            ref:
+              name: artifacts-push-image-stepaction
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-stepaction-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-stepaction-pipeline

@@ -1,0 +1,10 @@
+# Run of the random-content pipeline for the inline-threshold routing test:
+# with a threshold of 512 the small artifact is inlined in TaskRun status and
+# the incompressible one is uploaded to the OCI backend.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-random-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-random-pipeline
