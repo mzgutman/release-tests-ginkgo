@@ -13,7 +13,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/util/retry"
 
 	"github.com/openshift-pipelines/release-tests-ginkgo/pkg/clients"
 	"github.com/openshift-pipelines/release-tests-ginkgo/pkg/cmd"
@@ -126,31 +125,6 @@ func assertConfigMapValue(cs *clients.Clients, ns, name, key, want string, timeo
 		})
 	Expect(err).NotTo(HaveOccurred(),
 		"ConfigMap %s/%s does not have %s=%q after waiting", ns, name, key, want)
-}
-
-// SetConfigMapValueDirectly writes key=value into the named ConfigMap by
-// hand, bypassing the TektonConfig CR. The storage drift test uses this to
-// verify the operator reverts manual changes to option ConfigMaps it owns
-// (feature-flags is installer-set-generated and has no such protection —
-// always manage it through spec.pipeline.enable-artifacts instead).
-func SetConfigMapValueDirectly(cs *clients.Clients, ns, name, key, value string) {
-	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		cm, err := cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Get(
-			context.TODO(), name, metav1.GetOptions{})
-		if err != nil {
-			return err
-		}
-		if cm.Data == nil {
-			cm.Data = map[string]string{}
-		}
-		cm.Data[key] = value
-		_, err = cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Update(
-			context.TODO(), cm, metav1.UpdateOptions{})
-		return err
-	})
-	Expect(err).NotTo(HaveOccurred(),
-		"failed to set %s=%q directly on ConfigMap %s/%s", key, value, ns, name)
-	log.Printf("Hand-edited ConfigMap %s/%s: %s=%q (bypassing TektonConfig)", ns, name, key, value)
 }
 
 // ── Artifact storage configuration via spec.pipeline.options.configMaps ──

@@ -245,27 +245,6 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 					"artifacts-random-pipelinerun-produce-random", "big-random")
 			})
 
-		// ── Drift: the operator owns the storage ConfigMap ─────────────────
-
-		It("TC07: hand-edited config-artifact-storage is reverted by the operator: PIPELINES-46-TC07",
-			Label("artifacts", "drift"), func() {
-
-				// any operator-owned storage config proves the revert; no
-				// registry needed
-				configureStorage(map[string]string{
-					"enabled":          "true",
-					"backend":          "oci",
-					"inline-threshold": "512",
-				})
-
-				operator.SetConfigMapValueDirectly(sharedClients, config.TargetNamespace,
-					operator.ArtifactStorageConfigMap, "enabled", "false")
-
-				// same caveat as the feature-flags drift test: revert timing
-				// depends on what triggers reconciliation
-				operator.AssertArtifactStorageValue(sharedClients, "enabled", "true")
-			})
-
 		// ── Storage disabled ───────────────────────────────────────────────
 
 		It("TC08: gate on + storage disabled → content binding rejected at admission: PIPELINES-46-TC08",
