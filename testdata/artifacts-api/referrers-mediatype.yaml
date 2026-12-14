@@ -1,0 +1,45 @@
+# Referrers linkage with a task-level declared mediaType (SRVKP-14335 TC14;
+# mediaType propagation fixed by vdemeester/tektoncd-pipeline#449).
+#
+# The produce task declares a subject content artifact (image) and a
+# companion SBOM with mediaType: application/vnd.cyclonedx+json. Once the
+# run succeeds against the suite's Zot registry, the reconciler links the
+# SBOM to the image through the OCI referrers API; the referrer manifest
+# must carry the DECLARED media type as its
+# org.opencontainers.image.artifact.type annotation (pre-fix it always fell
+# back to the default application/vnd.tekton.artifact.v1).
+# (Mirrors upstream e2e TestArtifactReferrers, as a PipelineRun.)
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-referrers-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: content
+              subject: true
+            - name: sbom
+              type: content
+              mediaType: application/vnd.cyclonedx+json
+        steps:
+          - name: produce
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              mkdir -p $(outputs.image.path) $(outputs.sbom.path)
+              printf 'placeholder image bytes' > $(outputs.image.path)/image.tar
+              printf '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[]}' > $(outputs.sbom.path)/sbom.json
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-referrers-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-referrers-pipeline

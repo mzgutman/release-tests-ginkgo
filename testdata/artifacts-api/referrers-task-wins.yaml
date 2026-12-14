@@ -1,0 +1,48 @@
+# Task-level mediaType precedence over the step declaration (SRVKP-14335
+# TC16; vdemeester/tektoncd-pipeline#449).
+#
+# Same shape as referrers-step-inheritance.yaml, but the task-level output
+# ALSO declares a mediaType: the task-level declaration must win over the
+# step's, and the referrer must carry the task's type — not the step's.
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-task-wins-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: content
+              subject: true
+            # task-level mediaType: wins over the step declaration below
+            - name: sbom
+              type: content
+              mediaType: application/x-release-tests.task+json
+              value: $(steps.produce.artifacts.sbom)
+        steps:
+          - name: produce
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            artifacts:
+              outputs:
+                - name: sbom
+                  type: content
+                  mediaType: application/x-release-tests.step+json
+            script: |
+              #!/bin/sh
+              set -e
+              mkdir -p $(outputs.image.path)
+              printf 'placeholder image bytes' > $(outputs.image.path)/image.tar
+              mkdir -p $(step.artifacts.outputs.sbom.path)
+              printf '{"kind":"step-sbom"}' > $(step.artifacts.outputs.sbom.path)/sbom.json
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-task-wins-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-task-wins-pipeline

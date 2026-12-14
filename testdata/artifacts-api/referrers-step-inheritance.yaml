@@ -1,0 +1,52 @@
+# Step-level mediaType inheritance (SRVKP-14335 TC15;
+# vdemeester/tektoncd-pipeline#449).
+#
+# The step declares the SBOM artifact with its own mediaType; the task-level
+# output surfaces it via value: $(steps.produce.artifacts.sbom) WITHOUT
+# declaring a mediaType (and without repeating the type — inherited per
+# vdemeester/tektoncd-pipeline#447). The referrer must carry the STEP's
+# declared media type, proving the resolution walks the step declarations
+# for outputs the task level leaves untyped.
+#
+# The media types are deliberately distinct custom values so the assertion
+# identifies the resolution path unambiguously.
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-step-inherit-pipeline
+spec:
+  tasks:
+    - name: produce
+      taskSpec:
+        artifacts:
+          outputs:
+            - name: image
+              type: content
+              subject: true
+            # no type and no mediaType: both inherited from the step
+            - name: sbom
+              value: $(steps.produce.artifacts.sbom)
+        steps:
+          - name: produce
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            artifacts:
+              outputs:
+                - name: sbom
+                  type: content
+                  mediaType: application/x-release-tests.step+json
+            script: |
+              #!/bin/sh
+              set -e
+              mkdir -p $(outputs.image.path)
+              printf 'placeholder image bytes' > $(outputs.image.path)/image.tar
+              mkdir -p $(step.artifacts.outputs.sbom.path)
+              printf '{"kind":"step-sbom"}' > $(step.artifacts.outputs.sbom.path)/sbom.json
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-step-inherit-pipelinerun
+spec:
+  pipelineRef:
+    name: artifacts-step-inherit-pipeline

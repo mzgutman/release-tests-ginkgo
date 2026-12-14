@@ -43,5 +43,6 @@
     "PIPELINES-42": "tests/tektonkueue/workload_test.go",
     "PIPELINES-43": "tests/results/retention_test.go",
     "PIPELINES-45": "tests/operator/namespacesync_test.go",
-    "PIPELINES-46": "tests/operator/artifacts_test.go"
+    "PIPELINES-46": "tests/operator/artifacts_test.go",
+    "PIPELINES-47": "tests/operator/artifacts_referrers_test.go"
 }
