@@ -97,29 +97,6 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 				assertArtifactsTaskRejected()
 			})
-
-		// ── Drift: the operator owns the ConfigMap ─────────────────────────────
-
-		It("TC04: hand-edited feature-flags is reverted by the operator: PIPELINES-46-TC04",
-			Label("artifacts", "drift"), func() {
-
-				// Establish a known desired state through the CR.
-				operator.SetEnableArtifacts(sharedClients, true)
-				operator.AssertFeatureFlagsValue(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "true", config.APITimeout)
-
-				// Bypass the CR and flip the ConfigMap by hand.
-				operator.SetFeatureFlagsValueDirectly(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "false")
-
-				// The operator must revert the drift on its next reconcile. NOTE: how
-				// fast this happens depends on what triggers reconciliation (CM watch
-				// vs resync period); this test doubles as a probe of that behavior.
-				// If it turns out the operator only reconciles on CR changes, this
-				// spec needs revisiting (e.g. trigger a reconcile and then assert).
-				operator.AssertFeatureFlagsValue(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "true", config.APITimeout)
-			})
 	})
 
 // assertArtifactsTaskRejected verifies that creating a Task with artifacts

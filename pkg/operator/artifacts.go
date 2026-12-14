@@ -128,16 +128,11 @@ func assertConfigMapValue(cs *clients.Clients, ns, name, key, want string, timeo
 		"ConfigMap %s/%s does not have %s=%q after waiting", ns, name, key, want)
 }
 
-// SetFeatureFlagsValueDirectly writes key=value into the feature-flags
-// ConfigMap by hand, bypassing the TektonConfig CR. Drift tests use this to
-// prove the operator reverts manual changes to a ConfigMap it owns.
-func SetFeatureFlagsValueDirectly(cs *clients.Clients, ns, key, value string) {
-	SetConfigMapValueDirectly(cs, ns, FeatureFlagsConfigMap, key, value)
-}
-
 // SetConfigMapValueDirectly writes key=value into the named ConfigMap by
-// hand, bypassing the TektonConfig CR. Drift tests use this to prove the
-// operator reverts manual changes to ConfigMaps it owns.
+// hand, bypassing the TektonConfig CR. The storage drift test uses this to
+// verify the operator reverts manual changes to option ConfigMaps it owns
+// (feature-flags is installer-set-generated and has no such protection —
+// always manage it through spec.pipeline.enable-artifacts instead).
 func SetConfigMapValueDirectly(cs *clients.Clients, ns, name, key, value string) {
 	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		cm, err := cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Get(
