@@ -79,6 +79,24 @@ var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-48",
 			log.Printf("Saved original enable-artifacts: %q, storage options: %v",
 				savedGate, savedStorage)
 
+			DeferCleanup(func() {
+				log.Printf("Restoring enable-artifacts to %q, storage options to %v",
+					savedGate, savedStorage)
+				switch savedGate {
+				case "true":
+					operator.SetEnableArtifacts(sharedClients, true)
+				case "false":
+					operator.SetEnableArtifacts(sharedClients, false)
+				default: // unset before the suite: remove the field again
+					operator.ResetEnableArtifacts(sharedClients)
+				}
+				if savedStorage == nil {
+					operator.ResetArtifactStorage(sharedClients)
+				} else {
+					operator.SetArtifactStorage(sharedClients, savedStorage)
+				}
+			})
+
 			// the artifacts API must be enabled; force a real transition so
 			// the operator rewrites feature-flags even if the CR already
 			// says true and the ConfigMap was drifted by an earlier run
@@ -98,24 +116,6 @@ var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-48",
 				"inline-threshold": "0",
 			})
 			operator.AssertArtifactStorageValue(sharedClients, "oci-repository", repository)
-
-			DeferCleanup(func() {
-				log.Printf("Restoring enable-artifacts to %q, storage options to %v",
-					savedGate, savedStorage)
-				switch savedGate {
-				case "true":
-					operator.SetEnableArtifacts(sharedClients, true)
-				case "false":
-					operator.SetEnableArtifacts(sharedClients, false)
-				default: // unset before the suite: remove the field again
-					operator.ResetEnableArtifacts(sharedClients)
-				}
-				if savedStorage == nil {
-					operator.ResetArtifactStorage(sharedClients)
-				} else {
-					operator.SetArtifactStorage(sharedClients, savedStorage)
-				}
-			})
 		})
 
 		// subjectReferrer runs the given fixture's PipelineRun to success,

@@ -119,6 +119,23 @@ func DeployZot(cs *clients.Clients, ns string) func() {
 		context.TODO(), deployment, metav1.CreateOptions{})
 	Expect(err).NotTo(HaveOccurred(), "failed to create the Zot Deployment in %s", ns)
 
+	cleanup := func() {
+		_ = cs.KubeClient.Kube.CoreV1().Services(ns).Delete(
+			context.TODO(), ZotName, metav1.DeleteOptions{})
+		_ = cs.KubeClient.Kube.AppsV1().Deployments(ns).Delete(
+			context.TODO(), ZotName, metav1.DeleteOptions{})
+	}
+
+	// If the readiness wait or the Service creation below fails (Expect
+	// panics), remove what was already created: a failed setup must not
+	// leak resources into the shared cluster.
+	defer func() {
+		if r := recover(); r != nil {
+			cleanup()
+			panic(r)
+		}
+	}()
+
 	err = wait.PollUntilContextTimeout(cs.Ctx, config.APIRetry, config.APITimeout, true,
 		func(context.Context) (bool, error) {
 			d, err := cs.KubeClient.Kube.AppsV1().Deployments(ns).Get(
@@ -148,12 +165,7 @@ func DeployZot(cs *clients.Clients, ns string) func() {
 		context.TODO(), service, metav1.CreateOptions{})
 	Expect(err).NotTo(HaveOccurred(), "failed to create the Zot Service in %s", ns)
 
-	return func() {
-		_ = cs.KubeClient.Kube.CoreV1().Services(ns).Delete(
-			context.TODO(), ZotName, metav1.DeleteOptions{})
-		_ = cs.KubeClient.Kube.AppsV1().Deployments(ns).Delete(
-			context.TODO(), ZotName, metav1.DeleteOptions{})
-	}
+	return cleanup
 }
 
 // ── OCI referrers API ──────────────────────────────────────────────────────

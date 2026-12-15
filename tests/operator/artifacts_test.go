@@ -145,11 +145,6 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-47
 			log.Printf("Saved original enable-artifacts: %q, storage options: %v",
 				savedGate, savedStorage)
 
-			// storage tests require the gate on; force a real transition so
-			// the operator rewrites feature-flags even if the CR already
-			// says true and the ConfigMap was drifted by an earlier run
-			operator.SetEnableArtifactsReliably(sharedClients, true)
-
 			DeferCleanup(func() {
 				log.Printf("Restoring enable-artifacts to %q, storage options to %v",
 					savedGate, savedStorage)
@@ -167,6 +162,11 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-47
 					operator.SetArtifactStorage(sharedClients, savedStorage)
 				}
 			})
+
+			// storage tests require the gate on; force a real transition so
+			// the operator rewrites feature-flags even if the CR already
+			// says true and the ConfigMap was drifted by an earlier run
+			operator.SetEnableArtifactsReliably(sharedClients, true)
 		})
 
 		// configureStorage applies the given storage data through TektonConfig
@@ -318,12 +318,6 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-47",
 
 			savedGate = operator.GetEnableArtifacts()
 			log.Printf("Saved original spec.pipeline.enable-artifacts: %q", savedGate)
-
-			// the artifacts API must be enabled for the bindings to be
-			// admitted; force a real transition so the operator rewrites
-			// feature-flags even if the CR already says true
-			operator.SetEnableArtifactsReliably(sharedClients, true)
-
 			DeferCleanup(func() {
 				log.Printf("Restoring spec.pipeline.enable-artifacts to %q", savedGate)
 				switch savedGate {
@@ -335,6 +329,11 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-47",
 					operator.ResetEnableArtifacts(sharedClients)
 				}
 			})
+
+			// the artifacts API must be enabled for the bindings to be
+			// admitted; force a real transition so the operator rewrites
+			// feature-flags even if the CR already says true
+			operator.SetEnableArtifactsReliably(sharedClients, true)
 		})
 
 		// ── Default: fail the PipelineRun ─────────────────────────────────
@@ -410,11 +409,6 @@ var _ = Describe("Artifacts StepAction output inheritance: PIPELINES-47",
 			savedGate = operator.GetEnableArtifacts()
 			log.Printf("Saved original spec.pipeline.enable-artifacts: %q", savedGate)
 
-			// the artifacts API must be enabled for the StepAction
-			// declarations to be admitted; force a real transition so the
-			// operator rewrites feature-flags even if the CR already says true
-			operator.SetEnableArtifactsReliably(sharedClients, true)
-
 			DeferCleanup(func() {
 				log.Printf("Restoring spec.pipeline.enable-artifacts to %q", savedGate)
 				switch savedGate {
@@ -426,6 +420,11 @@ var _ = Describe("Artifacts StepAction output inheritance: PIPELINES-47",
 					operator.ResetEnableArtifacts(sharedClients)
 				}
 			})
+
+			// the artifacts API must be enabled for the StepAction
+			// declarations to be admitted; force a real transition so the
+			// operator rewrites feature-flags even if the CR already says true
+			operator.SetEnableArtifactsReliably(sharedClients, true)
 		})
 
 		// the URI the StepAction step writes; the digest is parsed from it

@@ -97,17 +97,15 @@ func (oc *OC) CreateNewProject(ns string) {
 		return
 	}
 	// Plain-Kubernetes clusters (e.g. kind) have no projectrequests API:
-	// fall back to a namespace and grant the default service account enough
-	// privileges for TaskRuns to create pods. On OpenShift these come from
-	// the operator's project injection.
+	// fall back to a plain namespace and create the "pipeline" ServiceAccount
+	// the OpenShift operator's project injection would otherwise provision.
+	// No RBAC is granted: TaskRun pods are created by the controller under
+	// its own identity, and fixtures whose steps talk to the Kubernetes API
+	// must bring their own Role/RoleBinding (least privilege).
 	if strings.Contains(result.Combined(), "projectrequests.project.openshift.io") {
 		log.Printf("oc new-project failed (no OpenShift projects API), falling back to a plain namespace: %s", result.Combined())
 		oc.run("create", "ns", ns)
-		_ = oc.runIgnoreErrors("create", "rolebinding", "default-edit", "-n", ns,
-			"--clusterrole=edit", "--serviceaccount="+ns+":default")
 		_ = oc.runIgnoreErrors("create", "sa", "pipeline", "-n", ns)
-		_ = oc.runIgnoreErrors("create", "rolebinding", "pipeline-edit", "-n", ns,
-			"--clusterrole=edit", "--serviceaccount="+ns+":pipeline")
 		log.Printf("Created namespace %q (plain Kubernetes fallback)\n", ns)
 		return
 	}
