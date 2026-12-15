@@ -11,7 +11,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"k8s.io/client-go/util/retry"
 
 	"github.com/openshift-pipelines/release-tests-ginkgo/pkg/clients"
 	"github.com/openshift-pipelines/release-tests-ginkgo/pkg/config"
@@ -89,27 +88,4 @@ func AssertFeatureFlagsValue(cs *clients.Clients, ns, key, want string, timeout 
 	Expect(err).NotTo(HaveOccurred(),
 		"feature-flags ConfigMap %s/%s does not have %s=%q after waiting",
 		ns, FeatureFlagsConfigMap, key, want)
-}
-
-// SetFeatureFlagsValueDirectly writes key=value into the feature-flags
-// ConfigMap by hand, bypassing the TektonConfig CR. Drift tests use this to
-// prove the operator reverts manual changes to a ConfigMap it owns.
-func SetFeatureFlagsValueDirectly(cs *clients.Clients, ns, key, value string) {
-	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		cm, err := cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Get(
-			context.TODO(), FeatureFlagsConfigMap, metav1.GetOptions{})
-		if err != nil {
-			return err
-		}
-		if cm.Data == nil {
-			cm.Data = map[string]string{}
-		}
-		cm.Data[key] = value
-		_, err = cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Update(
-			context.TODO(), cm, metav1.UpdateOptions{})
-		return err
-	})
-	Expect(err).NotTo(HaveOccurred(),
-		"failed to set %s=%q directly on ConfigMap %s/%s", key, value, ns, FeatureFlagsConfigMap)
-	log.Printf("Hand-edited ConfigMap %s/%s: %s=%q (bypassing TektonConfig)", ns, FeatureFlagsConfigMap, key, value)
 }

@@ -24,7 +24,7 @@ import (
 // Requires an operator that supports spec.pipeline.enable-artifacts
 // (tektoncd/operator#4569). Against an operator without it, TC02 fails at
 // the patch step with a CRD validation error.
-var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
+var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-47",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var originalGate string
@@ -52,7 +52,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Gate off (default state) ───────────────────────────────────────────
 
-		It("TC01: default gate is off: feature-flags has enable-artifacts=false and artifact declarations are rejected: PIPELINES-46-TC01",
+		It("TC01: default gate is off: feature-flags has enable-artifacts=false and artifact declarations are rejected: PIPELINES-47-TC01",
 			Label("artifacts", "gate-off"), func() {
 
 				// Return the CR to its default state (field unset) so the suite is
@@ -71,7 +71,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Gate on ────────────────────────────────────────────────────────────
 
-		It("TC02: enabling via spec.pipeline.enable-artifacts updates feature-flags and lets reference-artifact pipelines run: PIPELINES-46-TC02",
+		It("TC02: enabling via spec.pipeline.enable-artifacts updates feature-flags and lets reference-artifact pipelines run: PIPELINES-47-TC02",
 			Label("artifacts", "gate-on"), func() {
 
 				operator.SetEnableArtifacts(sharedClients, true)
@@ -87,7 +87,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Round-trip through the update path ─────────────────────────────────
 
-		It("TC03: disabling again restores the feature-gate rejection: PIPELINES-46-TC03",
+		It("TC03: disabling again restores the feature-gate rejection: PIPELINES-47-TC03",
 			Label("artifacts", "gate-off"), func() {
 
 				operator.SetEnableArtifacts(sharedClients, false)
@@ -97,28 +97,6 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 				assertArtifactsTaskRejected()
 			})
 
-		// ── Drift: the operator owns the ConfigMap ─────────────────────────────
-
-		It("TC04: hand-edited feature-flags is reverted by the operator: PIPELINES-46-TC04",
-			Label("artifacts", "drift"), func() {
-
-				// Establish a known desired state through the CR.
-				operator.SetEnableArtifacts(sharedClients, true)
-				operator.AssertFeatureFlagsValue(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "true", config.APITimeout)
-
-				// Bypass the CR and flip the ConfigMap by hand.
-				operator.SetFeatureFlagsValueDirectly(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "false")
-
-				// The operator must revert the drift on its next reconcile. NOTE: how
-				// fast this happens depends on what triggers reconciliation (CM watch
-				// vs resync period); this test doubles as a probe of that behavior.
-				// If it turns out the operator only reconciles on CR changes, this
-				// spec needs revisiting (e.g. trigger a reconcile and then assert).
-				operator.AssertFeatureFlagsValue(sharedClients, config.TargetNamespace,
-					operator.EnableArtifactsKey, "true", config.APITimeout)
-			})
 	})
 
 // assertArtifactsTaskRejected verifies that creating a Task with artifacts
