@@ -102,8 +102,13 @@ func verifyNoTektonConfigCR(cs *clients.Clients) {
 }
 
 // GetTektonConfigField returns a jsonpath field value from the TektonConfig CR.
+// It fails the test on a failed read: an unchecked failure returns empty
+// stdout, which callers would otherwise record as an unset field and act on
+// during cleanup.
 func GetTektonConfigField(jsonpath string) string {
 	result := cmd.Run("oc", "get", "TektonConfig", "config", "-o", "jsonpath="+jsonpath)
+	Expect(result.ExitCode).To(Equal(0),
+		"reading %s from the TektonConfig CR failed: %s", jsonpath, result.Combined())
 	return strings.TrimSpace(result.Stdout())
 }
 

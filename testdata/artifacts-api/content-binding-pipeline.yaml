@@ -34,6 +34,9 @@ spec:
               #!/bin/sh
               set -e
               cat $(inputs.data.path)/message.txt
+              # verify the payload byte-for-byte: a readable-but-corrupted
+              # transfer must fail the step, not just print whatever arrived
+              grep -qx 'hello from a content artifact' $(inputs.data.path)/message.txt
       artifacts:
         inputs:
           - name: data

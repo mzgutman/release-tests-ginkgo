@@ -105,7 +105,10 @@ func (oc *OC) CreateNewProject(ns string) {
 	if strings.Contains(result.Combined(), "projectrequests.project.openshift.io") {
 		log.Printf("oc new-project failed (no OpenShift projects API), falling back to a plain namespace: %s", result.Combined())
 		oc.run("create", "ns", ns)
-		_ = oc.runIgnoreErrors("create", "sa", "pipeline", "-n", ns)
+		if sa := oc.runIgnoreErrors("create", "sa", "pipeline", "-n", ns); sa.ExitCode != 0 &&
+			!strings.Contains(sa.Combined(), "AlreadyExists") {
+			Fail(fmt.Sprintf("creating the pipeline ServiceAccount in %s failed: %s", ns, sa.Combined()))
+		}
 		log.Printf("Created namespace %q (plain Kubernetes fallback)\n", ns)
 		return
 	}
@@ -133,9 +136,15 @@ func (oc *OC) DeleteProject(ns string) {
 	oc.runWithLog("delete", "project", ns)
 }
 
-// DeleteProjectIgnoreErrors deletes an OpenShift project, ignoring errors (e.g., if it doesn't exist)
+// DeleteProjectIgnoreErrors deletes an OpenShift project, ignoring errors (e.g., if it doesn't exist).
+// Plain-Kubernetes clusters have no project API (CreateNewProject falls back to
+// a plain namespace there); fall back to deleting the namespace, or successful
+// test runs leak it.
 func (oc *OC) DeleteProjectIgnoreErrors(ns string) {
 	result := oc.runIgnoreErrors("delete", "project", ns)
+	if result.ExitCode != 0 {
+		result = oc.runIgnoreErrors("delete", "ns", ns, "--ignore-not-found=true")
+	}
 	if result.ExitCode == 0 {
 		log.Printf("output: %s\n", result.Stdout())
 	} else {
@@ -511,8 +520,13 @@ func CreateNewProject(ns string) {
 }
 
 // DeleteProject deletes an OpenShift project, ignoring not-found errors.
+// Falls back to deleting the namespace on plain-Kubernetes clusters, which
+// have no project API.
 func DeleteProject(ns string) {
-	_ = cmd.Run("oc", "delete", "project", ns, "--ignore-not-found=true")
+	result := cmd.Run("oc", "delete", "project", ns, "--ignore-not-found=true")
+	if result.ExitCode != 0 {
+		_ = cmd.Run("oc", "delete", "ns", ns, "--ignore-not-found=true")
+	}
 }
 
 // AddClusterRoleToUser grants the given ClusterRole to a user or service-account ref

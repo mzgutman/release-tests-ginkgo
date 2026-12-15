@@ -91,6 +91,11 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-47",
 		It("TC03: disabling again restores the feature-gate rejection: PIPELINES-47-TC03",
 			Label("artifacts", "gate-off"), func() {
 
+				// establish the enabled state first, so the disable
+				// transition is a real one even when TC02 is filtered out
+				// or failed earlier (ContinueOnFailure)
+				operator.SetEnableArtifactsReliably(sharedClients, true)
+
 				operator.SetEnableArtifacts(sharedClients, false)
 				operator.AssertFeatureFlagsValue(sharedClients, config.TargetNamespace,
 					operator.EnableArtifactsKey, "false", config.APITimeout)

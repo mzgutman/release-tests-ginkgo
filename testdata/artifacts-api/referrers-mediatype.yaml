@@ -33,7 +33,7 @@ spec:
               #!/bin/sh
               set -e
               mkdir -p $(outputs.image.path) $(outputs.sbom.path)
-              printf 'placeholder image bytes' > $(outputs.image.path)/image.tar
+              printf 'tc14 mediatype subject bytes' > $(outputs.image.path)/image.tar
               printf '{"bomFormat":"CycloneDX","specVersion":"1.6","components":[]}' > $(outputs.sbom.path)/sbom.json
 ---
 apiVersion: tekton.dev/v1

@@ -35,7 +35,7 @@ spec:
               #!/bin/sh
               set -e
               mkdir -p $(outputs.image.path)
-              printf 'placeholder image bytes' > $(outputs.image.path)/image.tar
+              printf 'tc16 task-wins subject bytes' > $(outputs.image.path)/image.tar
               mkdir -p $(step.artifacts.outputs.sbom.path)
               printf '{"kind":"step-sbom"}' > $(step.artifacts.outputs.sbom.path)/sbom.json
 ---

@@ -65,9 +65,10 @@ func ZotHost(ns string) string {
 // including the referrers API — which the plain docker registry does not
 // support, so referrers linkage can only be verified against it.
 //
-// The data directory is an emptyDir: OpenShift's restricted SCC assigns the
-// pod an arbitrary UID that may not be able to write the image's default
-// /var/lib/zot.
+// The data directory is an emptyDir mounted at the storage root of the
+// image's baked configuration (/var/lib/registry): OpenShift's restricted
+// SCC assigns the pod an arbitrary UID, so the container-local directory
+// would not be writable there.
 func DeployZot(cs *clients.Clients, ns string) func() {
 	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: ZotName},
@@ -101,7 +102,7 @@ func DeployZot(cs *clients.Clients, ns string) func() {
 						},
 						VolumeMounts: []corev1.VolumeMount{{
 							Name:      "data",
-							MountPath: "/var/lib/zot",
+							MountPath: "/var/lib/registry",
 						}},
 					}},
 					Volumes: []corev1.Volume{{

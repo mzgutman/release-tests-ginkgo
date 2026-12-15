@@ -109,9 +109,9 @@ func AssertArtifactStorageValue(cs *clients.Clients, key, want string) {
 // assertConfigMapValue polls the named ConfigMap until Data[key] == want.
 func assertConfigMapValue(cs *clients.Clients, ns, name, key, want string, timeout time.Duration) {
 	err := wait.PollUntilContextTimeout(cs.Ctx, config.APIRetry, timeout, true,
-		func(context.Context) (bool, error) {
+		func(ctx context.Context) (bool, error) {
 			cm, err := cs.KubeClient.Kube.CoreV1().ConfigMaps(ns).Get(
-				context.TODO(), name, metav1.GetOptions{})
+				ctx, name, metav1.GetOptions{})
 			if err != nil {
 				log.Printf("Waiting for ConfigMap %s/%s: %v", ns, name, err)
 				return false, nil
@@ -367,6 +367,9 @@ func AssertPipelineTaskHasNoTaskRun(ns, prName, taskName string) {
 			result := cmd.Run("oc", "get", "taskrun", "-n", ns,
 				"-l", fmt.Sprintf("tekton.dev/pipelineRun=%s,tekton.dev/pipelineTask=%s", prName, taskName),
 				"-o", "jsonpath={.items[*].metadata.name}")
+			if result.ExitCode != 0 {
+				return false, fmt.Errorf("failed to list taskruns in %s: %s", ns, result.Combined())
+			}
 			if strings.TrimSpace(result.Stdout()) == "" {
 				return true, nil
 			}
