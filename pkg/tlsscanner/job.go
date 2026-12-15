@@ -109,7 +109,7 @@ exit 0
 					RestartPolicy:      corev1.RestartPolicyNever,
 					Containers: []corev1.Container{
 						{
-							Name:    "tls-scanner",
+							Name:    scannerContainerName,
 							Image:   ScannerImage,
 							Command: []string{"/bin/sh", "-c"},
 							Args:    []string{shellCmd},

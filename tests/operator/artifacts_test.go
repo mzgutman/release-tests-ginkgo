@@ -25,7 +25,7 @@ import (
 // Requires an operator that supports spec.pipeline.enable-artifacts
 // (tektoncd/operator#4569). Against an operator without it, TC02 fails at
 // the patch step with a CRD validation error.
-var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
+var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-47",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var originalGate string
@@ -53,7 +53,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Gate off (default state) ───────────────────────────────────────────
 
-		It("TC01: default gate is off: feature-flags has enable-artifacts=false and artifact declarations are rejected: PIPELINES-46-TC01",
+		It("TC01: default gate is off: feature-flags has enable-artifacts=false and artifact declarations are rejected: PIPELINES-47-TC01",
 			Label("artifacts", "gate-off"), func() {
 
 				// Return the CR to its default state (field unset) so the suite is
@@ -72,7 +72,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Gate on ────────────────────────────────────────────────────────────
 
-		It("TC02: enabling via spec.pipeline.enable-artifacts updates feature-flags and lets reference-artifact pipelines run: PIPELINES-46-TC02",
+		It("TC02: enabling via spec.pipeline.enable-artifacts updates feature-flags and lets reference-artifact pipelines run: PIPELINES-47-TC02",
 			Label("artifacts", "gate-on"), func() {
 
 				operator.SetEnableArtifacts(sharedClients, true)
@@ -88,7 +88,7 @@ var _ = Describe("Artifacts API feature gate via TektonConfig: PIPELINES-46",
 
 		// ── Round-trip through the update path ─────────────────────────────────
 
-		It("TC03: disabling again restores the feature-gate rejection: PIPELINES-46-TC03",
+		It("TC03: disabling again restores the feature-gate rejection: PIPELINES-47-TC03",
 			Label("artifacts", "gate-off"), func() {
 
 				operator.SetEnableArtifacts(sharedClients, false)
@@ -127,7 +127,7 @@ func assertArtifactsTaskRejected() {
 //
 // On p12n the registry choice is still open (see the SRVKP-14335 test plan);
 // with the variable unset those two specs skip rather than fail.
-var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46",
+var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-47",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var (
@@ -209,7 +209,7 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 
 		// ── End-to-end storage round trip ──────────────────────────────────
 
-		It("TC05: storage configured via options.configMaps → content artifacts upload and pass between tasks: PIPELINES-46-TC05",
+		It("TC05: storage configured via options.configMaps → content artifacts upload and pass between tasks: PIPELINES-47-TC05",
 			Label("artifacts", "storage"), func() {
 
 				// inline-threshold 0: everything goes to the OCI backend
@@ -227,7 +227,7 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 
 		// ── Inline-threshold routing ───────────────────────────────────────
 
-		It("TC06: inline-threshold routes small artifacts inline and incompressible ones to OCI: PIPELINES-46-TC06",
+		It("TC06: inline-threshold routes small artifacts inline and incompressible ones to OCI: PIPELINES-47-TC06",
 			Label("artifacts", "storage"), func() {
 
 				configureStorage(storageData(ociRepository(), "512"))
@@ -247,7 +247,7 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 
 		// ── Storage disabled ───────────────────────────────────────────────
 
-		It("TC08: gate on + storage disabled → content binding rejected at admission: PIPELINES-46-TC08",
+		It("TC08: gate on + storage disabled → content binding rejected at admission: PIPELINES-47-TC08",
 			Label("artifacts", "storage"), func() {
 
 				// "storage disabled" means enabled=false AND
@@ -270,7 +270,7 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 
 		// ── Half-configured storage ────────────────────────────────────────
 
-		It("TC09: storage enabled without oci-repository → large content artifact fails, small one still inlined: PIPELINES-46-TC09",
+		It("TC09: storage enabled without oci-repository → large content artifact fails, small one still inlined: PIPELINES-47-TC09",
 			Label("artifacts", "storage"), func() {
 
 				configureStorage(map[string]string{
@@ -306,7 +306,7 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-46
 // missing" when it opts in with onError: continue or when it is a final
 // task. Reference artifacts need no storage, so only the feature gate is
 // required.
-var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-46",
+var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-47",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var savedGate string
@@ -339,7 +339,7 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-46",
 
 		// ── Default: fail the PipelineRun ─────────────────────────────────
 
-		It("TC10: producer succeeds without emitting a bound artifact → consumer is not run and the PipelineRun fails validation: PIPELINES-46-TC10",
+		It("TC10: producer succeeds without emitting a bound artifact → consumer is not run and the PipelineRun fails validation: PIPELINES-47-TC10",
 			Label("artifacts", "binding"), func() {
 
 				// every spec applies its own fixtures (idempotent): with
@@ -359,7 +359,7 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-46",
 
 		// ── Lenient: onError: continue skips the consumer ─────────────────
 
-		It("TC11: consumer with onError: continue is skipped with reason 'Artifacts were missing' and the PipelineRun succeeds: PIPELINES-46-TC11",
+		It("TC11: consumer with onError: continue is skipped with reason 'Artifacts were missing' and the PipelineRun succeeds: PIPELINES-47-TC11",
 			Label("artifacts", "binding"), func() {
 
 				oc.Apply("testdata/artifacts-api/unproduced-from-pipelines.yaml")
@@ -374,7 +374,7 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-46",
 
 		// ── Lenient: a final task binding the missing artifact ────────────
 
-		It("TC12: final task binding an unproduced artifact is skipped and the PipelineRun succeeds: PIPELINES-46-TC12",
+		It("TC12: final task binding an unproduced artifact is skipped and the PipelineRun succeeds: PIPELINES-47-TC12",
 			Label("artifacts", "binding"), func() {
 
 				oc.Apply("testdata/artifacts-api/unproduced-from-pipelines.yaml")
@@ -397,7 +397,7 @@ var _ = Describe("Artifacts unproduced-from: binding scenarios: PIPELINES-46",
 // the entrypoint records the reference artifact; pre-fix the artifact was
 // silently dropped from the TaskRun status while the run still succeeded.
 // Reference artifacts only, so no storage is required.
-var _ = Describe("Artifacts StepAction output inheritance: PIPELINES-46",
+var _ = Describe("Artifacts StepAction output inheritance: PIPELINES-47",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var savedGate string
@@ -431,7 +431,7 @@ var _ = Describe("Artifacts StepAction output inheritance: PIPELINES-46",
 		// the URI the StepAction step writes; the digest is parsed from it
 		const stepActionWantURI = "registry.example.com/myapp@sha256:2222222222222222222222222222222222222222222222222222222222222222"
 
-		It("TC13: Task surfacing a StepAction reference output without repeating the type records the artifact: PIPELINES-46-TC13",
+		It("TC13: Task surfacing a StepAction reference output without repeating the type records the artifact: PIPELINES-47-TC13",
 			Label("artifacts", "stepaction"), func() {
 
 				oc.Apply("testdata/artifacts-api/stepaction-inheritance.yaml")

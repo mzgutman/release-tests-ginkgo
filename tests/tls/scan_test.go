@@ -37,9 +37,14 @@ func ensureScanned() {
 		})
 
 		podName := tlsscanner.RunScannerJob(sharedClients, config.TargetNamespace)
-		// Same detection as the operator: FIPS_ENABLED, then this pod's
-		// /proc/sys/crypto/fips_enabled. No kubeconfig and no oc exec.
-		requireMLKEM = !tlsscanner.FIPSEnabled()
+		// The scanner pod is on the cluster under test. The ginkgo process may
+		// not be, so its own /proc/sys/crypto/fips_enabled is the wrong node.
+		fips, ok := tlsscanner.ScannerPodFIPS(podName)
+		if !ok {
+			log.Printf("FIPS flag from scanner pod unavailable; using this process")
+			fips = tlsscanner.FIPSEnabled()
+		}
+		requireMLKEM = !fips
 		if !requireMLKEM {
 			log.Printf("FIPS mode — component checks will not require X25519MLKEM768")
 		}

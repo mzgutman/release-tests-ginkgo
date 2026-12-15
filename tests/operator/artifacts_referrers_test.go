@@ -56,7 +56,7 @@ const (
 	taskMediaType = "application/x-release-tests.task+json"
 )
 
-var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-47",
+var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-48",
 	Serial, Ordered, ContinueOnFailure, Label("e2e", "operator", "admin", "artifacts"), func() {
 
 		var (
@@ -155,7 +155,7 @@ var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-47",
 
 		// ── Task-level declared mediaType ───────────────────────────────
 
-		It("TC14: task-declared mediaType reaches the referrer artifact.type annotation: PIPELINES-47-TC14",
+		It("TC14: task-declared mediaType reaches the referrer artifact.type annotation: PIPELINES-48-TC14",
 			Label("artifacts", "referrers"), func() {
 
 				oc.Create("testdata/artifacts-api/referrers-mediatype.yaml")
@@ -170,7 +170,7 @@ var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-47",
 
 		// ── Step-level inheritance ──────────────────────────────────────
 
-		It("TC15: step-declared mediaType is inherited by a task output that declares none: PIPELINES-47-TC15",
+		It("TC15: step-declared mediaType is inherited by a task output that declares none: PIPELINES-48-TC15",
 			Label("artifacts", "referrers"), func() {
 
 				oc.Create("testdata/artifacts-api/referrers-step-inheritance.yaml")
@@ -185,7 +185,7 @@ var _ = Describe("Artifacts OCI referrers linkage: PIPELINES-47",
 
 		// ── Task level wins over the step declaration ───────────────────
 
-		It("TC16: task-declared mediaType wins over the step declaration: PIPELINES-47-TC16",
+		It("TC16: task-declared mediaType wins over the step declaration: PIPELINES-48-TC16",
 			Label("artifacts", "referrers"), func() {
 
 				oc.Create("testdata/artifacts-api/referrers-task-wins.yaml")
