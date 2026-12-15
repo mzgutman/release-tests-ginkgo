@@ -15,6 +15,8 @@ import (
 const (
 	// ScannerNamespace is the dedicated namespace for the tls-scanner Job.
 	ScannerNamespace = "tls-scanner"
+	// scannerContainerName is the Job container that runs on a target-cluster node.
+	scannerContainerName = "tls-scanner"
 
 	// ScannerImage is the pre-built tls-scanner container image.
 	ScannerImage = "quay.io/jkhelil/tls-scanner:latest"

@@ -50,6 +50,16 @@ func GetImageStreamTags(c *clients.Clients, namespace, name string) []string {
 	return tagNames
 }
 
+// GetImageStreamTagDigest returns the image digest that the ImageStreamTag name:tag in namespace points at.
+func GetImageStreamTagDigest(c *clients.Clients, namespace, name, tag string) (string, error) {
+	is := imageStream.NewForConfigOrDie(c.KubeConfig)
+	istag, err := is.ImageV1().ImageStreamTags(namespace).Get(c.Ctx, name+":"+tag, metav1.GetOptions{})
+	if err != nil {
+		return "", err
+	}
+	return istag.Image.Name, nil
+}
+
 // IsCapabilityEnabled checks whether a given OpenShift capability (e.g. "Console")
 // is enabled on the cluster.
 func IsCapabilityEnabled(c *clients.Clients, name string) bool {

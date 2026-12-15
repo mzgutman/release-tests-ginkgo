@@ -396,6 +396,12 @@ func (oc *OC) GetSecretsData(secretName, namespace string) string {
 	return oc.run("get", "secrets", secretName, "-n", namespace, "-o", "jsonpath=\"{.data}\"").Stdout()
 }
 
+// GetPodLogsByLabel returns the logs of all containers of the pods matching selector in namespace, without failing on errors.
+func (oc *OC) GetPodLogsByLabel(selector, namespace string) string {
+	res := oc.runIgnoreErrors("logs", "-l", selector, "-n", namespace, "--all-containers", "--prefix", "--tail=-1")
+	return res.Stdout() + res.Stderr()
+}
+
 // CreateChainsImageRegistrySecret creates the chains image registry credentials secret.
 func (oc *OC) CreateChainsImageRegistrySecret(dockerConfig string) {
 	ns := store.Namespace()
