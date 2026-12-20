@@ -1,0 +1,43 @@
+# A pipeline whose task emits BOTH a large task result (~3.2 KB) and a small
+# incompressible content artifact (~1 KB). The artifact is below the inline
+# threshold, so threshold routing alone would inline it — but the inline value
+# travels in the same 4096-byte termination message as the task result, and
+# the combined message overflows it. The entrypoint must detect the overflow
+# and fall back to the OCI backend for the artifact instead of failing the run.
+#
+# Sizing (do not change without re-checking the arithmetic in the TC17 spec):
+#   - inline threshold is capped at 1024 (MaxInlineThreshold), so the
+#     artifact must stay below it encoded: 448 random B -> ~836 B base64
+#   - measured message entries for this fixture: result entry = value + 45 B,
+#     inline artifact entry ~1007 B, backend ref entry ~616 B
+#   - result: 3200 chars        -> 3245-byte JSON entry in the message
+#   - inline total   ~4252 B    > 4096 (overflow fires, margin ~156 B)
+#   - backend total  ~3861 B    < 4096 (run succeeds, margin ~235 B)
+# The result must stay below the 4096-byte max-result-size default, and the
+# artifact must be incompressible (/dev/urandom) — see the incompressibility
+# note in content-random-pipeline.yaml.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: artifacts-overflow-pipeline
+spec:
+  tasks:
+    - name: produce-overflow
+      taskSpec:
+        results:
+          - name: big-result
+            description: >-
+              A large task result sharing the termination message with the
+              inline artifact
+        artifacts:
+          outputs:
+            - name: sbom
+              type: content
+        steps:
+          - name: write
+            image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+            script: |
+              #!/bin/sh
+              set -e
+              head -c 3200 /dev/zero | tr '\0' 'x' > $(results.big-result.path)
+              head -c 448 /dev/urandom > $(outputs.sbom.path)/sbom.json

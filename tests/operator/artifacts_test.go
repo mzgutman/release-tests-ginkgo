@@ -298,6 +298,38 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-47
 				operator.AssertArtifactInlined(store.Namespace(),
 					"artifacts-random-run-tc09-produce-random", "small-data")
 			})
+
+		// ── Termination-message overflow ─────────────────────────────────
+
+		It("TC17: inline artifact sharing the termination message with a large task result overflows to OCI: PIPELINES-47-TC17",
+			Label("artifacts", "storage"), func() {
+
+				// The artifact (~0.5 KB, incompressible, ~836 B base64) is
+				// below the inline threshold (capped at 1024 by config
+				// validation — values above it are rejected wholesale and the
+				// controller silently falls back to defaults), so threshold
+				// routing would inline it. But its inline value (~1 KB message
+				// entry) shares the 4096-byte termination message with the
+				// task's ~3.2 KB result: the combined message overflows, and
+				// the entrypoint must fall back to the OCI backend for the
+				// artifact instead of failing the run. Sizing arithmetic is
+				// documented in the fixture.
+				configureStorage(storageData(ociRepository(), "1024"))
+
+				// Apply: keep the spec idempotent when TC06 already ran in
+				// this namespace; the run itself is fresh per execution
+				oc.Apply("testdata/artifacts-api/content-overflow-pipeline.yaml")
+				oc.Create("testdata/artifacts-api/content-overflow-run-tc17.yaml")
+				pipelines.ValidatePipelineRun(sharedClients,
+					"artifacts-overflow-run-tc17", "successful", store.Namespace())
+
+				// the overflow path fired (as opposed to plain threshold
+				// routing): the entrypoint logs the fallback decision
+				operator.AssertTaskRunLogsContain(store.Namespace(),
+					"artifacts-overflow-run-tc17-produce-overflow", "falling back to backend")
+				operator.AssertArtifactUploadedToOCI(store.Namespace(),
+					"artifacts-overflow-run-tc17-produce-overflow", "sbom")
+			})
 	})
 
 // Unproduced-from: binding scenario tests for the artifacts API (SRVKP-16006,

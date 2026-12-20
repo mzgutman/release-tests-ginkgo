@@ -1,0 +1,11 @@
+# Run of the overflow pipeline for the termination-message overflow test:
+# the artifact is below the inline threshold but must still go to the OCI
+# backend because its inline value plus the large task result would exceed
+# the 4096-byte termination message limit.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-overflow-run-tc17
+spec:
+  pipelineRef:
+    name: artifacts-overflow-pipeline
