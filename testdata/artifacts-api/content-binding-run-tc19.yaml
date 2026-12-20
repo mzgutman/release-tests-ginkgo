@@ -1,0 +1,10 @@
+# Run of the content-binding pipeline for the registry credentials tests.
+# With the right credentials level configured, both the artifact push
+# (producer upload) and the pull (consumer fetch) authenticate.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: artifacts-binding-run-tc19
+spec:
+  pipelineRef:
+    name: artifacts-binding-pipeline

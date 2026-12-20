@@ -330,6 +330,112 @@ var _ = Describe("Artifacts storage configuration via TektonConfig: PIPELINES-47
 				operator.AssertArtifactUploadedToOCI(store.Namespace(),
 					"artifacts-overflow-run-tc17-produce-overflow", "sbom")
 			})
+
+		// ── Registry credentials: cluster and namespace levels ──────────
+
+		It("TC18: cluster-level credentials secret authenticates artifact push and pull: PIPELINES-47-TC18",
+			Label("artifacts", "storage"), func() {
+
+				// Cluster-wide credentials live in a secret with a FIXED
+				// name in the target (system) namespace — arbitrary names
+				// are rejected by design, so a user cannot point the system
+				// at arbitrary secrets. The registry requires basic auth, so
+				// the negative control run proves the credentials matter:
+				// a green run here cannot be vacuous.
+				cleanup := operator.DeployAuthRegistry(sharedClients, store.Namespace(),
+					"auth-registry", "artifact-user", "artifact-pass")
+				DeferCleanup(cleanup)
+				host := operator.AuthRegistryHost(store.Namespace(), "auth-registry")
+
+				configureStorage(map[string]string{
+					"enabled":          "true",
+					"backend":          "oci",
+					"inline-threshold": "0",
+					"oci-repository":   host + "/artifacts",
+					"insecure":         "true",
+				})
+
+				oc.Apply("testdata/artifacts-api/content-binding-pipeline.yaml")
+				// the fixture embeds TC05's PipelineRun; drop it so only
+				// this TC's own runs execute against the auth registry
+				cmd.Run("oc", "delete", "pipelinerun", "artifacts-binding-pipelinerun",
+					"-n", store.Namespace())
+
+				// negative control: without credentials the registry rejects
+				// the producer's upload
+				oc.Create("testdata/artifacts-api/content-binding-run-tc18-nosecret.yaml")
+				pipelines.ValidatePipelineRun(sharedClients,
+					"artifacts-binding-run-tc18-nosecret", "failed", store.Namespace())
+				operator.AssertTaskRunLogsContain(store.Namespace(),
+					"artifacts-binding-run-tc18-nosecret-produce", "401")
+
+				// cluster level: the fixed-name secret in the target
+				// namespace; the controller mirrors it into each TaskRun's
+				// namespace for the entrypoint's push and pull
+				cleanup = operator.CreateRegistryCredentialsSecret(sharedClients,
+					config.TargetNamespace, operator.ArtifactRegistryCredentialsSecret,
+					host, "artifact-user", "artifact-pass")
+				DeferCleanup(cleanup)
+
+				oc.Create("testdata/artifacts-api/content-binding-run-tc18.yaml")
+				pipelines.ValidatePipelineRun(sharedClients,
+					"artifacts-binding-run-tc18", "successful", store.Namespace())
+				operator.AssertArtifactUploadedToOCI(store.Namespace(),
+					"artifacts-binding-run-tc18-produce", "data")
+			})
+
+		It("TC19: namespace-level ServiceAccount imagePullSecrets authenticate artifact push and pull: PIPELINES-47-TC19",
+			Label("artifacts", "storage"), func() {
+
+				// The namespace-level path is a fallback: the cluster-level
+				// fixed-name secret takes precedence when it exists, so
+				// guarantee its absence first (TC18's cleanup removes its
+				// own secret; this is belt-and-braces for re-runs and
+				// ContinueOnFailure ordering).
+				operator.DeleteRegistryCredentialsSecret(sharedClients,
+					config.TargetNamespace, operator.ArtifactRegistryCredentialsSecret)
+
+				cleanup := operator.DeployAuthRegistry(sharedClients, store.Namespace(),
+					"auth-registry-tc19", "ns-user", "ns-pass")
+				DeferCleanup(cleanup)
+				host := operator.AuthRegistryHost(store.Namespace(), "auth-registry-tc19")
+
+				configureStorage(map[string]string{
+					"enabled":          "true",
+					"backend":          "oci",
+					"inline-threshold": "0",
+					"oci-repository":   host + "/artifacts",
+					"insecure":         "true",
+				})
+
+				oc.Apply("testdata/artifacts-api/content-binding-pipeline.yaml")
+				// the fixture embeds TC05's PipelineRun; drop it so only
+				// this TC's own runs execute against the auth registry
+				cmd.Run("oc", "delete", "pipelinerun", "artifacts-binding-pipelinerun",
+					"-n", store.Namespace())
+
+				// negative control: no cluster secret, no imagePullSecrets
+				oc.Create("testdata/artifacts-api/content-binding-run-tc19-nosecret.yaml")
+				pipelines.ValidatePipelineRun(sharedClients,
+					"artifacts-binding-run-tc19-nosecret", "failed", store.Namespace())
+				operator.AssertTaskRunLogsContain(store.Namespace(),
+					"artifacts-binding-run-tc19-nosecret-produce", "401")
+
+				// namespace level: dockerconfigjson secret in the run's own
+				// namespace, linked to the default ServiceAccount the runs
+				// use; the pod builder resolves it as the credentials
+				cleanup = operator.CreateRegistryCredentialsSecret(sharedClients,
+					store.Namespace(), "tc19-registry-creds", host, "ns-user", "ns-pass")
+				DeferCleanup(cleanup)
+				operator.AttachImagePullSecret(sharedClients, store.Namespace(),
+					"default", "tc19-registry-creds")
+
+				oc.Create("testdata/artifacts-api/content-binding-run-tc19.yaml")
+				pipelines.ValidatePipelineRun(sharedClients,
+					"artifacts-binding-run-tc19", "successful", store.Namespace())
+				operator.AssertArtifactUploadedToOCI(store.Namespace(),
+					"artifacts-binding-run-tc19-produce", "data")
+			})
 	})
 
 // Unproduced-from: binding scenario tests for the artifacts API (SRVKP-16006,
