@@ -160,4 +160,7 @@ require (
 	sigs.k8s.io/yaml v1.6.0
 )
 
-require golang.org/x/crypto v0.62.0 // indirect
+require (
+	golang.org/x/crypto v0.62.0
+	golang.org/x/crypto/openpgp v0.1.0-deprecated // indirect
+)
